@@ -1,0 +1,70 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins:
+              - "http://localhost:4200"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - PATCH
+              - DELETE
+              - OPTIONS
+            allowedHeaders: "*"
+            allowCredentials: true
+      routes:
+        - id: report-service
+          uri: lb://report
+          predicates:
+            - Path=/api/reports/**
+        - id: collection-service
+          uri: lb://collection
+          predicates:
+            - Path=/api/collections/**
+        - id: recycling-service
+          uri: lb://recycling
+          predicates:
+            - Path=/api/recycling/**,/api/recycling-centers/**
+        - id: campaign-service
+          uri: lb://campaign
+          predicates:
+            - Path=/api/campaigns/**
+        - id: reward-service
+          uri: lb://reward
+          predicates:
+            - Path=/api/rewards/**
+        - id: impact-analytics-service
+          uri: lb://impact-analytics
+          predicates:
+            - Path=/api/impact/**,/hello_impact
+        - id: notification-service
+          uri: ${NOTIFICATION_SERVICE_URL:http://localhost:8087}
+          predicates:
+            - Path=/api/notifications/**
+
+eureka:
+  client:
+    register-with-eureka: true
+    fetch-registry: true
+    service-url:
+      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
