@@ -6,15 +6,24 @@
         <sourceOutputDir name="target/generated-sources/annotations" />
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
         <outputRelativeToContentRoot value="true" />
-        <module name="notification" />
+        <module name="reward" />
+        <module name="eureka" />
+        <module name="report" />
+        <module name="campaign" />
+        <module name="recycling" />
         <module name="collection" />
+        <module name="impact-analytics" />
       </profile>
     </annotationProcessing>
+    <bytecodeTargetLevel>
+      <module name="notification" target="17" />
+    </bytecodeTargetLevel>
   </component>
   <component name="JavacSettings">
     <option name="ADDITIONAL_OPTIONS_OVERRIDE">
       <module name="campaign" options="-parameters" />
       <module name="collection" options="-parameters" />
+      <module name="eureka" options="-parameters" />
       <module name="impact-analytics" options="-parameters" />
       <module name="notification" options="-parameters" />
       <module name="recycling" options="-parameters" />

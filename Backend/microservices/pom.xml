@@ -16,6 +16,7 @@
         <module>campaign</module>
         <module>reward</module>
         <module>impact-analytics</module>
+        <module>../eureka/eureka</module>
         <!-- notification is a Python/Flask service (Backend/microservices/notification/app.py), not a Maven module -->
     </modules>
 </project>
