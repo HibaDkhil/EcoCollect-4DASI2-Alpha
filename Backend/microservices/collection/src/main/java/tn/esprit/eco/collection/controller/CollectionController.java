@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/collections")
-@Tag(name = "Collection", description = "Collection management endpoints")
+@Tag(name = "Collection", description = "Collection service health")
 public class CollectionController {
 
     @GetMapping("/hello")

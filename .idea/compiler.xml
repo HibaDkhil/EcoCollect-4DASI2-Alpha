@@ -6,13 +6,8 @@
         <sourceOutputDir name="target/generated-sources/annotations" />
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
         <outputRelativeToContentRoot value="true" />
-        <module name="reward" />
         <module name="notification" />
-        <module name="report" />
-        <module name="campaign" />
-        <module name="recycling" />
         <module name="collection" />
-        <module name="impact-analytics" />
       </profile>
     </annotationProcessing>
   </component>
