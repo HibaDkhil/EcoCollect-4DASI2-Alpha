@@ -50,7 +50,7 @@ spring:
           predicates:
             - Path=/api/impact/**,/hello_impact
         - id: notification-service
-          uri: ${NOTIFICATION_SERVICE_URL:http://localhost:8087}
+          uri: lb://notification
           predicates:
             - Path=/api/notifications/**
 

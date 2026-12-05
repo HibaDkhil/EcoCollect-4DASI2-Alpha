@@ -1,5 +1,7 @@
+import os
 from flask import Flask, jsonify
 from flasgger import Swagger
+from eureka_client import EurekaClient
 
 app = Flask(__name__)
 
@@ -12,6 +14,18 @@ template = {
     },
 }
 Swagger(app, template=template)
+
+
+@app.get("/health")
+def health():
+    """Health check endpoint used by Eureka"""
+    return jsonify(status="UP")
+
+
+@app.get("/info")
+def info():
+    """Service metadata endpoint"""
+    return jsonify(service="notification", port=int(os.getenv("SERVER_PORT", "8087")))
 
 
 @app.get("/hello")
@@ -61,5 +75,18 @@ def get_notifications(user_id):
     ])
 
 
+def start_eureka(port: int) -> None:
+    if os.getenv("EUREKA_ENABLED", "true").lower() != "true":
+        return
+    eureka_url = os.getenv("EUREKA_URI", "http://localhost:8761/eureka")
+    client = EurekaClient(app_name="notification", port=port, eureka_url=eureka_url)
+    client.start()
+
+
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=8087, debug=True)
+    port = int(os.getenv("SERVER_PORT", "8087"))
+    debug = os.getenv("FLASK_DEBUG", "true").lower() == "true"
+    # Avoid registering twice when Flask's debug reloader spawns parent + child processes.
+    if not debug or os.environ.get("WERKZEUG_RUN_MAIN") == "true":
+        start_eureka(port)
+    app.run(host="0.0.0.0", port=port, debug=debug)
