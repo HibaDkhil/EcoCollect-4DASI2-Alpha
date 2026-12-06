@@ -1,5 +1,7 @@
 import os
-from flask import Flask, jsonify
+import time
+from flask import Flask, Response, g, jsonify, request
+from prometheus_client import CONTENT_TYPE_LATEST, Histogram, generate_latest
 from flasgger import Swagger
 from eureka_client import EurekaClient
 
@@ -14,6 +16,35 @@ template = {
     },
 }
 Swagger(app, template=template)
+
+# --- Monitoring (Prometheus/Grafana) ---
+# Same metric name as the Spring services, so the Grafana HTTP panels also show this service.
+REQUEST_LATENCY = Histogram(
+    "http_server_requests_seconds",
+    "HTTP server requests",
+    ["method", "uri", "status"],
+)
+
+
+@app.before_request
+def start_timer():
+    g.start_time = time.perf_counter()
+
+
+@app.after_request
+def record_metrics(response):
+    if request.path != "/actuator/prometheus" and hasattr(g, "start_time"):
+        uri = request.url_rule.rule if request.url_rule else "UNKNOWN"
+        REQUEST_LATENCY.labels(request.method, uri, str(response.status_code)).observe(
+            time.perf_counter() - g.start_time
+        )
+    return response
+
+
+@app.get("/actuator/prometheus")
+def prometheus_metrics():
+    """Metrics endpoint scraped by Prometheus"""
+    return Response(generate_latest(), content_type=CONTENT_TYPE_LATEST)
 
 
 @app.get("/health")

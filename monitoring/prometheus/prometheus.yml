@@ -1,0 +1,27 @@
+global:
+  scrape_interval: 10s
+
+# Services run on the host machine (IntelliJ / mvnw), Prometheus runs in Docker,
+# so targets use host.docker.internal.
+scrape_configs:
+  - job_name: eco-services
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['host.docker.internal:8761']
+        labels: { application: eureka }
+      - targets: ['host.docker.internal:8080']
+        labels: { application: api-gateway }
+      - targets: ['host.docker.internal:8081']
+        labels: { application: report }
+      - targets: ['host.docker.internal:8082']
+        labels: { application: collection }
+      - targets: ['host.docker.internal:8083']
+        labels: { application: recycling }
+      - targets: ['host.docker.internal:8084']
+        labels: { application: campaign }
+      - targets: ['host.docker.internal:8085']
+        labels: { application: reward }
+      - targets: ['host.docker.internal:8086']
+        labels: { application: impact-analytics }
+      - targets: [ 'host.docker.internal:8087' ]
+        labels: { application: notification }
