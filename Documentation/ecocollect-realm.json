@@ -1,0 +1,92 @@
+{
+  "realm": "ecocollect",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "roles": {
+    "realm": [
+      { "name": "CITIZEN", "description": "Standard citizen reporting waste and joining campaigns" },
+      { "name": "AGENT", "description": "Waste collection agent handling tasks and schedules" },
+      { "name": "ADMIN", "description": "Platform administrator with full access" },
+      { "name": "RECYCLER", "description": "Recycling center operator" },
+      { "name": "ORGANIZER", "description": "Environmental campaign organizer" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "ecocollect-frontend",
+      "name": "EcoCollect Frontend & API Client",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "implicitFlowEnabled": false,
+      "protocol": "openid-connect",
+      "rootUrl": "http://localhost:4200",
+      "baseUrl": "http://localhost:4200",
+      "redirectUris": [
+        "http://localhost:4200/*",
+        "http://localhost/*",
+        "http://localhost:8080/*"
+      ],
+      "webOrigins": ["*"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "citizen",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Amira",
+      "lastName": "Citizen",
+      "email": "citizen@ecocollect.tn",
+      "credentials": [{ "type": "password", "value": "citizen123", "temporary": false }],
+      "realmRoles": ["CITIZEN"]
+    },
+    {
+      "username": "agent",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Youssef",
+      "lastName": "Agent",
+      "email": "agent@ecocollect.tn",
+      "credentials": [{ "type": "password", "value": "agent123", "temporary": false }],
+      "realmRoles": ["AGENT"]
+    },
+    {
+      "username": "admin",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Admin",
+      "lastName": "EcoCollect",
+      "email": "admin@ecocollect.tn",
+      "credentials": [{ "type": "password", "value": "admin123", "temporary": false }],
+      "realmRoles": ["ADMIN", "CITIZEN", "AGENT", "RECYCLER", "ORGANIZER"]
+    },
+    {
+      "username": "recycler",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Salma",
+      "lastName": "Recycler",
+      "email": "recycler@ecocollect.tn",
+      "credentials": [{ "type": "password", "value": "recycler123", "temporary": false }],
+      "realmRoles": ["RECYCLER"]
+    },
+    {
+      "username": "organizer",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Karim",
+      "lastName": "Organizer",
+      "email": "organizer@ecocollect.tn",
+      "credentials": [{ "type": "password", "value": "organizer123", "temporary": false }],
+      "realmRoles": ["ORGANIZER"]
+    }
+  ]
+}

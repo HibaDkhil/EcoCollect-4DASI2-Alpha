@@ -4,26 +4,17 @@ server:
 spring:
   application:
     name: api-gateway
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/ecocollect/protocol/openid-connect/certs}
   cloud:
     gateway:
       discovery:
         locator:
           enabled: true
           lower-case-service-id: true
-      globalcors:
-        cors-configurations:
-          '[/**]':
-            allowedOrigins:
-              - "http://localhost:4200"
-            allowedMethods:
-              - GET
-              - POST
-              - PUT
-              - PATCH
-              - DELETE
-              - OPTIONS
-            allowedHeaders: "*"
-            allowCredentials: true
       routes:
         - id: report-service
           uri: lb://report
@@ -53,6 +44,69 @@ spring:
           uri: lb://notification
           predicates:
             - Path=/api/notifications/**
+
+        # OpenAPI / Swagger aggregation routes through Gateway
+        - id: report-docs
+          uri: lb://report
+          predicates:
+            - Path=/v3/api-docs/report
+          filters:
+            - RewritePath=/v3/api-docs/report, /v3/api-docs
+        - id: collection-docs
+          uri: lb://collection
+          predicates:
+            - Path=/v3/api-docs/collection
+          filters:
+            - RewritePath=/v3/api-docs/collection, /v3/api-docs
+        - id: recycling-docs
+          uri: lb://recycling
+          predicates:
+            - Path=/v3/api-docs/recycling
+          filters:
+            - RewritePath=/v3/api-docs/recycling, /v3/api-docs
+        - id: campaign-docs
+          uri: lb://campaign
+          predicates:
+            - Path=/v3/api-docs/campaign
+          filters:
+            - RewritePath=/v3/api-docs/campaign, /v3/api-docs
+        - id: reward-docs
+          uri: lb://reward
+          predicates:
+            - Path=/v3/api-docs/reward
+          filters:
+            - RewritePath=/v3/api-docs/reward, /v3/api-docs
+        - id: impact-docs
+          uri: lb://impact-analytics
+          predicates:
+            - Path=/v3/api-docs/impact-analytics
+          filters:
+            - RewritePath=/v3/api-docs/impact-analytics, /v3/api-docs
+        - id: notification-docs
+          uri: lb://notification
+          predicates:
+            - Path=/v3/api-docs/notification
+          filters:
+            - RewritePath=/v3/api-docs/notification, /apispec_1.json
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    urls:
+      - name: report
+        url: /v3/api-docs/report
+      - name: collection
+        url: /v3/api-docs/collection
+      - name: recycling
+        url: /v3/api-docs/recycling
+      - name: campaign
+        url: /v3/api-docs/campaign
+      - name: reward
+        url: /v3/api-docs/reward
+      - name: impact-analytics
+        url: /v3/api-docs/impact-analytics
+      - name: notification
+        url: /v3/api-docs/notification
 
 eureka:
   client:

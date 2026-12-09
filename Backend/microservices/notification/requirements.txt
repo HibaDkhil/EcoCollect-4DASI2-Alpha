@@ -1,4 +1,8 @@
-flask
-flasgger
-requests
-prometheus-client
+flask>=3.0.0
+flasgger>=0.9.7.1
+requests>=2.31.0
+prometheus-client>=0.20.0
+flask-sqlalchemy>=3.1.1
+pymysql>=1.1.0
+cryptography>=42.0.0
+pika>=1.3.2

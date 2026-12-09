@@ -1,0 +1,268 @@
+services:
+  mysql-recycling:
+    image: mysql:8.0
+    container_name: eco-mysql-recycling
+    environment:
+      MYSQL_DATABASE: recycling_db
+      MYSQL_USER: eco
+      MYSQL_PASSWORD: eco_dev
+      MYSQL_ROOT_PASSWORD: root_password
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql-recycling-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-ueco", "-peco_dev"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ecocollect-net
+
+  mysql-notification:
+    image: mysql:8.0
+    container_name: eco-mysql-notification
+    environment:
+      MYSQL_DATABASE: notification_db
+      MYSQL_USER: eco
+      MYSQL_PASSWORD: eco_dev
+      MYSQL_ROOT_PASSWORD: root_password
+    ports:
+      - "3308:3306"
+    volumes:
+      - mysql-notification-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-ueco", "-peco_dev"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ecocollect-net
+
+  mongodb-impact:
+    image: mongo:7.0
+    container_name: eco-mongodb-impact
+    ports:
+      - "27018:27017"
+    volumes:
+      - mongodb-impact-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ecocollect-net
+
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    container_name: eco-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ecocollect-net
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:24.0.4
+    container_name: eco-keycloak
+    command: start-dev --import-realm
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "8180:8080"
+    volumes:
+      - ../Documentation/ecocollect-realm.json:/opt/keycloak/data/import/ecocollect-realm.json:ro
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+    networks:
+      - ecocollect-net
+
+  eureka:
+    build: ./eureka/eureka
+    container_name: eco-eureka
+    ports:
+      - "8761:8761"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8761/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks:
+      - ecocollect-net
+
+  api-gateway:
+    build: ./ApiGateway
+    container_name: eco-api-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      EUREKA_URI: http://eureka:8761/eureka/
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/ecocollect/protocol/openid-connect/certs
+    depends_on:
+      eureka:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks:
+      - ecocollect-net
+
+  report:
+    build: ./microservices/report
+    container_name: eco-report
+    ports:
+      - "8081:8081"
+    environment:
+      EUREKA_URI: http://eureka:8761/eureka/
+      RABBITMQ_HOST: rabbitmq
+    depends_on:
+      eureka:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - ecocollect-net
+
+  collection:
+    build: ./microservices/collection
+    container_name: eco-collection
+    ports:
+      - "8082:8082"
+    environment:
+      EUREKA_URI: http://eureka:8761/eureka/
+      RABBITMQ_HOST: rabbitmq
+    depends_on:
+      eureka:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - ecocollect-net
+
+  recycling:
+    build: ./microservices/recycling
+    container_name: eco-recycling
+    ports:
+      - "8083:8083"
+    environment:
+      EUREKA_URI: http://eureka:8761/eureka/
+      RECYCLING_DB_URL: jdbc:mysql://mysql-recycling:3306/recycling_db?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC&createDatabaseIfNotExist=true
+      RECYCLING_DB_USERNAME: eco
+      RECYCLING_DB_PASSWORD: eco_dev
+      RABBITMQ_HOST: rabbitmq
+    depends_on:
+      eureka:
+        condition: service_healthy
+      mysql-recycling:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - ecocollect-net
+
+  campaign:
+    build: ./microservices/campaign
+    container_name: eco-campaign
+    ports:
+      - "8084:8084"
+    environment:
+      EUREKA_URI: http://eureka:8761/eureka/
+      RABBITMQ_HOST: rabbitmq
+    depends_on:
+      eureka:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - ecocollect-net
+
+  reward:
+    build: ./microservices/reward
+    container_name: eco-reward
+    ports:
+      - "8085:8085"
+    environment:
+      EUREKA_URI: http://eureka:8761/eureka/
+    depends_on:
+      eureka:
+        condition: service_healthy
+    networks:
+      - ecocollect-net
+
+  impact-analytics:
+    build: ./microservices/impact-analytics
+    container_name: eco-impact-analytics
+    ports:
+      - "8086:8086"
+    environment:
+      EUREKA_URI: http://eureka:8761/eureka/
+      IMPACT_MONGODB_URI: mongodb://mongodb-impact:27017/impact_db
+    depends_on:
+      eureka:
+        condition: service_healthy
+      mongodb-impact:
+        condition: service_healthy
+    networks:
+      - ecocollect-net
+
+  notification:
+    build: ./microservices/notification
+    container_name: eco-notification
+    ports:
+      - "8087:8087"
+    environment:
+      EUREKA_URI: http://eureka:8761/eureka
+      EUREKA_INSTANCE_HOST: notification
+      NOTIFICATION_DB_URL: mysql+pymysql://eco:eco_dev@mysql-notification:3306/notification_db
+      RABBITMQ_HOST: rabbitmq
+    depends_on:
+      eureka:
+        condition: service_healthy
+      mysql-notification:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8087/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ecocollect-net
+
+  frontend:
+    build: ../Frontend
+    container_name: eco-frontend
+    ports:
+      - "4200:80"
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    networks:
+      - ecocollect-net
+
+networks:
+  ecocollect-net:
+    driver: bridge
+
+volumes:
+  mysql-recycling-data:
+  mysql-notification-data:
+  mongodb-impact-data:

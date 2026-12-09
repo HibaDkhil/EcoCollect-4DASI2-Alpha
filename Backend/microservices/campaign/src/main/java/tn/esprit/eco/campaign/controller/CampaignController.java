@@ -23,6 +23,7 @@ import tn.esprit.eco.campaign.entity.CampaignStatus;
 import tn.esprit.eco.campaign.service.CampaignService;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/campaigns")
@@ -100,5 +101,19 @@ public class CampaignController {
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         campaignService.deleteCampaign(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{id}/participate")
+    @Operation(summary = "Join/participate in a campaign",
+            description = "Calls Reward service via OpenFeign (with fallback) and publishes a RabbitMQ notification event")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Participation recorded"),
+            @ApiResponse(responseCode = "400", description = "Campaign is completed or cancelled"),
+            @ApiResponse(responseCode = "404", description = "Campaign not found")
+    })
+    public ResponseEntity<Map<String, Object>> participate(
+            @PathVariable Long id,
+            @RequestParam(defaultValue = "citizen") String userId) {
+        return ResponseEntity.ok(campaignService.participate(id, userId));
     }
 }

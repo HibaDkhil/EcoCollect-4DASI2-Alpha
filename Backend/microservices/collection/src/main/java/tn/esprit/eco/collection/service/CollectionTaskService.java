@@ -1,7 +1,12 @@
 package tn.esprit.eco.collection.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.esprit.eco.collection.client.RewardClient;
+import tn.esprit.eco.collection.config.RabbitConfig;
 import tn.esprit.eco.collection.dto.TaskCompleteInput;
 import tn.esprit.eco.collection.dto.TaskInput;
 import tn.esprit.eco.collection.dto.TaskResponse;
@@ -17,6 +22,7 @@ import tn.esprit.eco.collection.repository.CollectionTaskRepository;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Business logic for collection tasks.
@@ -26,12 +32,21 @@ import java.util.List;
 @Transactional
 public class CollectionTaskService {
 
+    private static final Logger log = LoggerFactory.getLogger(CollectionTaskService.class);
+
     private final CollectionTaskRepository taskRepository;
     private final CollectionRequestRepository requestRepository;
+    private final RewardClient rewardClient;
+    private final RabbitTemplate rabbitTemplate;
 
-    public CollectionTaskService(CollectionTaskRepository taskRepository, CollectionRequestRepository requestRepository) {
+    public CollectionTaskService(CollectionTaskRepository taskRepository,
+                                 CollectionRequestRepository requestRepository,
+                                 RewardClient rewardClient,
+                                 RabbitTemplate rabbitTemplate) {
         this.taskRepository = taskRepository;
         this.requestRepository = requestRepository;
+        this.rewardClient = rewardClient;
+        this.rabbitTemplate = rabbitTemplate;
     }
 
     @Transactional(readOnly = true)
@@ -124,6 +139,35 @@ public class CollectionTaskService {
             request.setStatus(RequestStatus.COMPLETED);
             requestRepository.save(request);
         }
+
+        // Notify Reward service via OpenFeign (graceful fallback if unavailable)
+        int points = (int) Math.max(10, Math.round(input.collectedWeight() * 5));
+        try {
+            rewardClient.awardPoints(Map.of(
+                    "userId", request.getCitizenId(),
+                    "displayName", request.getCitizenId(),
+                    "points", points,
+                    "reason", "Waste collection completed (" + input.collectedWeight() + " kg)",
+                    "sourceService", "collection",
+                    "referenceId", String.valueOf(task.getId())
+            ));
+        } catch (Exception ex) {
+            log.warn("Reward service unavailable during collection completion fallback: {}", ex.getMessage());
+        }
+
+        // Publish async event to RabbitMQ for Notification service
+        try {
+            rabbitTemplate.convertAndSend(RabbitConfig.EVENTS_EXCHANGE, "collection.completed", Map.of(
+                    "userId", request.getCitizenId(),
+                    "title", "Waste Collection Completed",
+                    "message", "Your collection request #" + request.getId() + " was completed (" + input.collectedWeight() + " kg collected).",
+                    "category", "COLLECTION",
+                    "sourceService", "collection"
+            ));
+        } catch (Exception ex) {
+            log.warn("RabbitMQ unavailable when publishing collection.completed: {}", ex.getMessage());
+        }
+
         return TaskResponse.fromEntity(task);
     }
 

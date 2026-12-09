@@ -3,22 +3,38 @@ import time
 from flask import Flask, Response, g, jsonify, request
 from prometheus_client import CONTENT_TYPE_LATEST, Histogram, generate_latest
 from flasgger import Swagger
+from consumer import RabbitConsumer
 from eureka_client import EurekaClient
+from models import Notification, db
+from routes import notifications_bp
 
 app = Flask(__name__)
+
+# Dedicated database per service: MySQL in Docker Compose, SQLite fallback locally.
+app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv("NOTIFICATION_DB_URL", "sqlite:///notifications.db")
+app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+
+db.init_app(app)
+app.register_blueprint(notifications_bp)
 
 template = {
     "swagger": "2.0",
     "info": {
         "title": "EcoCollect Notification Service",
-        "description": "Notification microservice for EcoCollect",
-        "version": "1.0.0",
+        "description": "Shared Python/Flask Notification microservice (SQL DB + RabbitMQ consumer + Eureka)",
+        "version": "2.0.0",
+    },
+    "securityDefinitions": {
+        "bearerAuth": {
+            "type": "apiKey",
+            "name": "Authorization",
+            "in": "header",
+            "description": "JWT Authorization header using the Bearer scheme: Bearer <token>",
+        }
     },
 }
 Swagger(app, template=template)
 
-# --- Monitoring (Prometheus/Grafana) ---
-# Same metric name as the Spring services, so the Grafana HTTP panels also show this service.
 REQUEST_LATENCY = Histogram(
     "http_server_requests_seconds",
     "HTTP server requests",
@@ -49,7 +65,7 @@ def prometheus_metrics():
 
 @app.get("/health")
 def health():
-    """Health check endpoint used by Eureka"""
+    """Health check endpoint used by Eureka and Docker"""
     return jsonify(status="UP")
 
 
@@ -68,56 +84,38 @@ def hello():
     responses:
       200:
         description: Returns Hello World
-        schema:
-          type: object
-          properties:
-            message:
-              type: string
-              example: Hello World
     """
-    return jsonify(message="Hello World")
+    return jsonify(message="Hello World from Notification Service")
 
 
-@app.get("/api/notifications/<user_id>")
-def get_notifications(user_id):
-    """Get a user's notifications
-    ---
-    tags:
-      - Notifications
-    parameters:
-      - name: user_id
-        in: path
-        type: string
-        required: true
-        description: User id (the Keycloak sub)
-        default: "1"
-    responses:
-      200:
-        description: List of notifications (sample data for now)
-    """
-    return jsonify([
-        {
-            "id": 1,
-            "userId": user_id,
-            "title": "Collection completed",
-            "message": "Your waste collection has been completed.",
-            "status": "UNREAD",
-        }
-    ])
+def seed_initial_data() -> None:
+    with app.app_context():
+        db.create_all()
+        if Notification.query.count() == 0:
+            db.session.add(
+                Notification(
+                    user_id="citizen",
+                    title="Welcome to EcoCollect",
+                    message="Your eco-notifications are active. Earn points by reporting waste and joining campaigns!",
+                    category="SYSTEM",
+                    source_service="notification",
+                    status="UNREAD",
+                )
+            )
+            db.session.commit()
 
 
-def start_eureka(port: int) -> None:
-    if os.getenv("EUREKA_ENABLED", "true").lower() != "true":
-        return
-    eureka_url = os.getenv("EUREKA_URI", "http://localhost:8761/eureka")
-    client = EurekaClient(app_name="notification", port=port, eureka_url=eureka_url)
-    client.start()
+def start_background_clients(port: int) -> None:
+    if os.getenv("EUREKA_ENABLED", "true").lower() == "true":
+        eureka_url = os.getenv("EUREKA_URI", "http://localhost:8761/eureka")
+        EurekaClient(app_name="notification", port=port, eureka_url=eureka_url).start()
+    RabbitConsumer(app).start()
 
 
 if __name__ == "__main__":
+    seed_initial_data()
     port = int(os.getenv("SERVER_PORT", "8087"))
-    debug = os.getenv("FLASK_DEBUG", "true").lower() == "true"
-    # Avoid registering twice when Flask's debug reloader spawns parent + child processes.
+    debug = os.getenv("FLASK_DEBUG", "false").lower() == "true"
     if not debug or os.environ.get("WERKZEUG_RUN_MAIN") == "true":
-        start_eureka(port)
+        start_background_clients(port)
     app.run(host="0.0.0.0", port=port, debug=debug)
