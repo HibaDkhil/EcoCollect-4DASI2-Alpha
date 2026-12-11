@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RecyclingCenter, RecyclingRecord } from './models/recycling.model';
 import { RecyclingCenterApiService } from './services/recycling.api.service';
-import { AuthService } from '../../core/auth/auth.service';
+import { LocalUserService } from '../../core/services/local-user.service';
 
 @Component({
   standalone: true,
@@ -89,7 +89,7 @@ import { AuthService } from '../../core/auth/auth.service';
 })
 export class RecyclingComponent implements OnInit {
   private api = inject(RecyclingCenterApiService);
-  private auth = inject(AuthService);
+  private localUser = inject(LocalUserService);
 
   centers = signal<RecyclingCenter[]>([]);
   records = signal<RecyclingRecord[]>([]);
@@ -105,7 +105,7 @@ export class RecyclingComponent implements OnInit {
         this.centers.set(c);
         if (c.length > 0) this.recordForm.centerId = c[0].id;
       },
-      error: err => this.errorMsg.set(`HTTP ${err.status}: ${err.status === 401 ? 'Unauthorized — sign in with Keycloak.' : err.message}`)
+      error: err => this.errorMsg.set(`HTTP ${err.status}: ${err.error?.message || err.message}`)
     });
     this.api.getRecords().subscribe({ next: r => this.records.set(r), error: () => {} });
   }
@@ -114,7 +114,7 @@ export class RecyclingComponent implements OnInit {
     this.errorMsg.set(''); this.infoMsg.set('');
     this.api.createRecord({
       centerId: Number(this.recordForm.centerId),
-      citizenId: this.auth.isAuthenticated ? this.auth.username : 'citizen',
+      citizenId: this.localUser.userId,
       materialType: this.recordForm.materialType,
       weightKg: Number(this.recordForm.weightKg)
     }).subscribe({

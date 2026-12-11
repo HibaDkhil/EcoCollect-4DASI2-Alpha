@@ -1,93 +1,32 @@
 server:
-  port: ${SERVER_PORT:8080}
+  port: ${SERVER_PORT:8030}
 
 spring:
   application:
     name: api-gateway
-  security:
-    oauth2:
-      resourceserver:
-        jwt:
-          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8180/realms/ecocollect/protocol/openid-connect/certs}
   cloud:
     gateway:
+      globalcors:
+        add-to-simple-url-handler-mapping: true
+        cors-configurations:
+          '[/**]':
+            allowedOrigins:
+              - http://localhost:4200
+              - http://localhost
+              - http://localhost:80
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - PATCH
+              - DELETE
+              - OPTIONS
+            allowedHeaders:
+              - '*'
+            allowCredentials: true
       discovery:
         locator:
-          enabled: true
-          lower-case-service-id: true
-      routes:
-        - id: report-service
-          uri: lb://report
-          predicates:
-            - Path=/api/reports/**
-        - id: collection-service
-          uri: lb://collection
-          predicates:
-            - Path=/api/collections/**
-        - id: recycling-service
-          uri: lb://recycling
-          predicates:
-            - Path=/api/recycling/**,/api/recycling-centers/**
-        - id: campaign-service
-          uri: lb://campaign
-          predicates:
-            - Path=/api/campaigns/**
-        - id: reward-service
-          uri: lb://reward
-          predicates:
-            - Path=/api/rewards/**
-        - id: impact-analytics-service
-          uri: lb://impact-analytics
-          predicates:
-            - Path=/api/impact/**,/hello_impact
-        - id: notification-service
-          uri: lb://notification
-          predicates:
-            - Path=/api/notifications/**
-
-        # OpenAPI / Swagger aggregation routes through Gateway
-        - id: report-docs
-          uri: lb://report
-          predicates:
-            - Path=/v3/api-docs/report
-          filters:
-            - RewritePath=/v3/api-docs/report, /v3/api-docs
-        - id: collection-docs
-          uri: lb://collection
-          predicates:
-            - Path=/v3/api-docs/collection
-          filters:
-            - RewritePath=/v3/api-docs/collection, /v3/api-docs
-        - id: recycling-docs
-          uri: lb://recycling
-          predicates:
-            - Path=/v3/api-docs/recycling
-          filters:
-            - RewritePath=/v3/api-docs/recycling, /v3/api-docs
-        - id: campaign-docs
-          uri: lb://campaign
-          predicates:
-            - Path=/v3/api-docs/campaign
-          filters:
-            - RewritePath=/v3/api-docs/campaign, /v3/api-docs
-        - id: reward-docs
-          uri: lb://reward
-          predicates:
-            - Path=/v3/api-docs/reward
-          filters:
-            - RewritePath=/v3/api-docs/reward, /v3/api-docs
-        - id: impact-docs
-          uri: lb://impact-analytics
-          predicates:
-            - Path=/v3/api-docs/impact-analytics
-          filters:
-            - RewritePath=/v3/api-docs/impact-analytics, /v3/api-docs
-        - id: notification-docs
-          uri: lb://notification
-          predicates:
-            - Path=/v3/api-docs/notification
-          filters:
-            - RewritePath=/v3/api-docs/notification, /apispec_1.json
+          enabled: false
 
 springdoc:
   swagger-ui:
@@ -110,12 +49,18 @@ springdoc:
 
 eureka:
   client:
+    enabled: true
     register-with-eureka: true
     fetch-registry: true
     service-url:
-      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka/}
+      defaultZone: ${EUREKA_SERVER_URL:${EUREKA_URI:http://localhost:8761/eureka/}}
   instance:
-    prefer-ip-address: true
+    prefer-ip-address: false
+    hostname: ${EUREKA_INSTANCE_HOST:localhost}
+    instance-id: ${spring.application.name}:${eureka.instance.hostname}:${server.port}
+    home-page-url-path: /swagger-ui.html
+    status-page-url-path: /actuator/info
+    health-check-url-path: /actuator/health
 
 management:
   endpoints:

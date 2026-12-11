@@ -9,7 +9,7 @@ scrape_configs:
     static_configs:
       - targets: ['host.docker.internal:8761']
         labels: { application: eureka }
-      - targets: ['host.docker.internal:8080']
+      - targets: ['host.docker.internal:8030']
         labels: { application: api-gateway }
       - targets: ['host.docker.internal:8081']
         labels: { application: report }
@@ -21,7 +21,7 @@ scrape_configs:
         labels: { application: campaign }
       - targets: ['host.docker.internal:8085']
         labels: { application: reward }
-      - targets: ['host.docker.internal:8086']
+      - targets: ['host.docker.internal:8090']
         labels: { application: impact-analytics }
       - targets: [ 'host.docker.internal:8087' ]
         labels: { application: notification }

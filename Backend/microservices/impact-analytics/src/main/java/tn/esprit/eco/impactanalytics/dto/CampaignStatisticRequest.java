@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 
-public record CampaignStatisticRequest(
+public record  CampaignStatisticRequest(
         @NotNull @Positive Long campaignId,
         @NotNull @PositiveOrZero Integer participantsCount,
         @NotNull @PositiveOrZero Integer completedActivities,

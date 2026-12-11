@@ -13,13 +13,12 @@
 | **Fatma Mdaghi** | Recycling Service (`recycling`) | `8083` | MySQL 8 (`recycling_db`) |
 | **Hiba Dkhil** | Campaign Service (`campaign`) | `8084` | H2 (`campaign_db`) |
 | **Islem Medfai** | Reward Service (`reward`) | `8085` | H2 (`reward_db`) |
-| **Rayen Hbili** | Impact Analytics Service (`impact-analytics`) | `8086` | MongoDB 7 (`impact_db`) |
-| **Whole Team** | Notification Service (`notification` – Python/Flask + RabbitMQ) | `8087` | MySQL 8 (`notification_db`, SQLite local fallback) |
+| **Rayen Hbili** | Impact Analytics Service (`impact-analytics`) | `8090` | MongoDB 7 (`impact_db`) |
+| **Whole Team** | Notification Service (`notification` – Python/Flask + RabbitMQ) | `8087` | SQLite locally (optional MySQL `notification_db`) |
 
 ### Infrastructure Components
 - **Eureka Discovery Server** (`8761`)
-- **Spring Cloud API Gateway** (`8080`) — JWT resource server + `lb://` dynamic routing + aggregated Swagger UI
-- **Keycloak** (`8180`) — OIDC/JWT authentication & RBAC (`ecocollect` realm)
+- **Spring Cloud API Gateway** (`8030`) — `lb://` dynamic routing + aggregated Swagger UI
 - **RabbitMQ** (`5672` / Management `15672`) — asynchronous domain event broker (`ecocollect.events`)
 - **Angular 20 Frontend** (`4200`) — calls APIs exclusively through the API Gateway
 
@@ -30,9 +29,9 @@
 ```text
 EcoCollect-4DASI2-Alpha/
 ├── Backend/
-│   ├── ApiGateway/                 # Spring Cloud Gateway + Keycloak JWT + Aggregated Swagger
+│   ├── ApiGateway/                 # Spring Cloud Gateway + Aggregated Swagger
 │   ├── eureka/eureka/              # Netflix Eureka Discovery Server
-│   ├── docker-compose.yml          # Full stack orchestration (DBs, Keycloak, RabbitMQ, Eureka, Gateway, Services, Frontend)
+│   ├── local-setup/mysql.sql        # Local MySQL database and user setup
 │   └── microservices/
 │       ├── report/
 │       ├── collection/
@@ -41,13 +40,12 @@ EcoCollect-4DASI2-Alpha/
 │       ├── reward/
 │       ├── impact-analytics/
 │       └── notification/           # Shared Python/Flask + RabbitMQ microservice
-├── Frontend/                       # Angular 20 + keycloak-js + Nginx proxy
+├── Frontend/                       # Angular 20
 ├── Documentation/
 │   ├── Diagrams/                   # Architecture & domain class diagrams
 │   ├── Presentation/               # Defence slides (EcoCollect_Defence_Slides.html)
 │   ├── EcoCollect.postman_collection.json
-│   └── ecocollect-realm.json       # Exported Keycloak realm with roles & test users
-├── monitoring/                     # Optional Prometheus & Grafana stack
+├── monitoring/                     # Docker Compose for Prometheus & Grafana only
 └── README.md
 ```
 
@@ -55,40 +53,109 @@ EcoCollect-4DASI2-Alpha/
 
 ## 3. How to Run the Project
 
-### Option A: Run Everything with Docker Compose (Recommended for Defence)
+### Install local dependencies
 
-From the repository root:
+- Java 17 for the Spring Boot services.
+- Node.js 20.19+ or 22.12+ and npm for Angular 20.
+- Python 3.10+ for Notification.
+- MySQL 8, listening on localhost:3306.
+- MongoDB 7, listening on localhost:27017.
+- RabbitMQ with Erlang, listening on localhost:5672.
 
-```bash
-docker compose -f Backend/docker-compose.yml up --build
+The applications and infrastructure above run as local processes or Windows
+services. Docker is used only for optional Prometheus/Grafana monitoring.
+
+### 1. Prepare MySQL and MongoDB
+
+Start the local MySQL Windows service (WAMP users: start the MySQL service
+from the WAMP tray menu). Recycling defaults to MySQL at 127.0.0.1:3306,
+username `root`, and an empty password, matching a standard local WAMP setup.
+The JDBC URL creates `recycling_db` if it does not exist.
+
+If root has a password, set `RECYCLING_DB_PASSWORD` in Recycling's IntelliJ
+run configuration. For another account, also set `RECYCLING_DB_USERNAME`.
+`RECYCLING_DB_URL` can override the complete JDBC URL.
+For an optional dedicated account, execute `Backend/local-setup/mysql.sql`
+as a database administrator and configure username `eco` and password `eco_dev`
+(or the account's existing password).
+
+Start the local MongoDB Windows service. Impact Analytics connects to
+`mongodb://localhost:27017/impact_db`; MongoDB creates the database on the
+first write. Override `IMPACT_MONGODB_URI` if authentication or another host
+is required.
+
+Remove old run-configuration environment overrides that still reference
+container hostnames or database ports 3307/27018.
+
+### 2. Start RabbitMQ
+
+Start RabbitMQ's local Windows service. Enable its management plugin if desired
+with `rabbitmq-plugins.bat enable rabbitmq_management`.
+The application defaults use localhost:5672 and guest/guest.
+
+### 3. Start the Java applications
+
+In IntelliJ, run `EurekaApplication` from `Backend/eureka/eureka` first.
+Then run the domain-service `*Application` classes and
+`ApiGatewayApplication`, each as a separate process.
+
+Alternatively, open a terminal in each Java project and run:
+
+```powershell
+.\mvnw.cmd spring-boot:run
 ```
 
-Wait until all services are healthy and registered in Eureka (`http://localhost:8761`).
+On Linux/macOS with Java 17, use `./mvnw spring-boot:run`.
+Confirm the applications are UP at http://localhost:8761/.
+The gateway uses port **8030** and Impact Analytics uses **8090**.
+Other service ports are listed below.
 
-To stop and clean up:
+### 4. Start Notification
 
-```bash
-docker compose -f Backend/docker-compose.yml down -v
+From the repository root, in a separate PowerShell terminal:
+
+```powershell
+cd Backend\microservices\notification
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe app.py
 ```
 
-### Option B: Run Individual Services Locally (Development / Tests)
+Notification uses its local SQLite database by default, so it needs no separate
+database server. `NOTIFICATION_DB_URL` can select a local MySQL database instead.
+It registers with Eureka and consumes events from the local RabbitMQ server.
+To run without the event consumer temporarily, set
+`$env:RABBITMQ_ENABLED = "false"` before launching it.
 
-- **Java tests (no Docker required):**
-  ```bash
-  cd Backend/microservices
-  ./mvnw test
-  ```
-- **API Gateway tests:**
-  ```bash
-  cd Backend/ApiGateway
-  ./mvnw test
-  ```
-- **Notification (Python/Flask) locally:**
-  ```bash
-  cd Backend/microservices/notification
-  pip install -r requirements.txt
-  python app.py
-  ```
+### 5. Start Angular
+
+In another terminal:
+
+```powershell
+cd Frontend
+npm install
+npm start
+```
+
+Open http://localhost:4200/. Both frontend environment files point to the local
+gateway at http://localhost:8030/api. The gateway's CORS configuration permits
+the frontend on localhost:4200. All APIs are public; no login or bearer token is required.
+
+### 6. Optional monitoring
+
+Only Prometheus and Grafana run in Docker:
+
+```powershell
+docker compose -f monitoring/docker-compose.yml up -d
+```
+
+See `monitoring/README.md` for dashboards and scrape targets. Stopping these
+containers does not stop the applications, databases or RabbitMQ.
+
+### Tests
+
+From each Java project, run `mvnw.cmd test` (or `./mvnw test` on Linux/macOS).
+The Java backend tests use their existing local test configurations.
 
 ---
 
@@ -96,52 +163,36 @@ docker compose -f Backend/docker-compose.yml down -v
 
 | Component | URL | Notes |
 |---|---|---|
-| **Frontend (Angular)** | `http://localhost:4200` | Sign in with Keycloak |
-| **API Gateway** | `http://localhost:8080` | All `/api/**` calls require a Bearer JWT |
-| **Aggregated Swagger UI (via Gateway)** | `http://localhost:8080/swagger-ui.html` | Switch between all 7 services + Authorize with JWT |
+| **Frontend (Angular)** | `http://localhost:4200` | Local workspace; no login required |
+| **API Gateway** | `http://localhost:8030` | Public `/api/**` calls |
+| **Aggregated Swagger UI (via Gateway)** | `http://localhost:8030/swagger-ui.html` | Switch between all 7 services; no token needed |
 | **Eureka Dashboard** | `http://localhost:8761` | Service registry |
-| **Keycloak Console** | `http://localhost:8180` | Admin: `admin` / `admin`, Realm: `ecocollect` |
 | **RabbitMQ Management** | `http://localhost:15672` | User: `guest` / `guest` |
 | **Report Service** | `http://localhost:8081` | H2 console: `/h2` |
 | **Collection Service** | `http://localhost:8082` | H2 console: `/h2` |
-| **Recycling Service** | `http://localhost:8083` | MySQL on host port `3307` |
+| **Recycling Service** | `http://localhost:8083` | Local MySQL on port `3306` |
 | **Campaign Service** | `http://localhost:8084` | H2 console: `/h2` |
 | **Reward Service** | `http://localhost:8085` | H2 console: `/h2` |
-| **Impact Analytics Service** | `http://localhost:8086` | MongoDB on host port `27018` |
-| **Notification Service** | `http://localhost:8087` | MySQL on host port `3308` |
+| **Impact Analytics Service** | `http://localhost:8090` | Local MongoDB on port `27017` |
+| **Notification Service** | `http://localhost:8087` | Local SQLite; optional local MySQL |
 
 ---
 
-## 5. Keycloak Test Accounts (`ecocollect` Realm)
+## 5. Inter-Service Communication & Demo Scenarios
 
-| Username | Password | Role(s) | Typical Permissions |
-|---|---|---|---|
-| `citizen` | `citizen123` | `CITIZEN` | View data, create reports & collection requests, join campaigns, redeem rewards |
-| `agent` | `agent123` | `AGENT` | Update report status, create/start/complete collection tasks, log impact events |
-| `recycler` | `recycler123` | `RECYCLER` | Manage recycling centers & record material drop-offs |
-| `organizer` | `organizer123` | `ORGANIZER` | Create, update, and delete campaigns |
-| `admin` | `admin123` | `ADMIN` (+ all roles) | Full access across all endpoints including deleting reports & managing reward catalog |
-
----
-
-## 6. Inter-Service Communication & Demo Scenarios
-
-1. **Keycloak Security (`401` & `403`):**
-   - Requesting `GET http://localhost:8080/api/reports` without a token returns `401 Unauthorized`.
-   - Requesting `DELETE http://localhost:8080/api/reports/1` or `POST http://localhost:8080/api/campaigns` with a `citizen` token returns `403 Forbidden`.
-2. **Synchronous Communication (Eureka + OpenFeign / LoadBalanced RestClient):**
+1. **Synchronous Communication (Eureka + OpenFeign / LoadBalanced RestClient):**
    - `collection` → `recycling`: `GET /api/collections/requests/{id}/recycling-centers` calls `http://recycling/api/recycling/centers/nearby`. Stopping `recycling` triggers a clean `503 Service Unavailable`.
    - `campaign` → `reward`: `POST /api/campaigns/{id}/participate` awards 30 eco-points via OpenFeign (`@FeignClient("reward")`). Stopping `reward` triggers a graceful fallback (`rewardServiceFallback: true`).
    - `collection` → `reward` & `recycling` → `reward` / `impact-analytics`: OpenFeign calls with fallbacks.
-3. **Asynchronous Communication (RabbitMQ):**
+2. **Asynchronous Communication (RabbitMQ):**
    - `report`, `collection`, `campaign`, and `recycling` publish domain events to the `ecocollect.events` topic exchange.
-   - `notification` (Flask) consumes events in a background `pika` consumer and stores notifications in MySQL.
+   - `notification` (Flask) consumes events in a background `pika` consumer and stores notifications in its local SQL database.
 
 ---
 
-## 7. Changes from Checkpoint 1 Design
+## 6. Changes from Checkpoint 1 Design
 
-1. **Removed Spring Cloud Config Server:** Replaced by Docker Compose environment variables (`EUREKA_URI`, `RABBITMQ_HOST`, `KEYCLOAK_JWK_SET_URI`, DB connection strings) to reduce startup complexity and dependencies.
+1. **Removed Spring Cloud Config Server:** Replaced by local process environment variables (`EUREKA_URI`, `RABBITMQ_HOST`, DB connection strings) to reduce startup complexity and dependencies.
 2. **Confirmed Impact Analytics Database:** Finalized on **MongoDB 7** (`impact_db`) instead of PostgreSQL.
-3. **Shared Notification Microservice Technology:** Implemented as a polyglot **Python/Flask** microservice with SQLAlchemy (MySQL in Docker), custom Eureka REST registration (`eureka_client.py`), Flasgger OpenAPI, Prometheus metrics, and a **RabbitMQ** `pika` consumer.
-4. **Centralized Gateway Security & OpenAPI Aggregation:** Added Keycloak OAuth2 Resource Server JWT + RBAC validation and unified Swagger UI (`springdoc-openapi-starter-webflux-ui`) directly on the API Gateway.
+3. **Shared Notification Microservice Technology:** Implemented as a polyglot **Python/Flask** microservice with SQLAlchemy (SQLite locally, optional local MySQL), custom Eureka REST registration (`eureka_client.py`), Flasgger OpenAPI, Prometheus metrics, and a **RabbitMQ** `pika` consumer.
+4. **Gateway Routing & OpenAPI Aggregation:** The gateway load-balances public APIs through Eureka and aggregates all seven service Swagger documents. API calls and frontend access require no login or token.

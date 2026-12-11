@@ -1,20 +1,19 @@
 server:
-  port: ${SERVER_PORT:8080}
+  port: ${SERVER_PORT:8030}
 
 spring:
   application:
     name: api-gateway
   cloud:
     gateway:
-      discovery:
-        locator:
-          enabled: true
-          lower-case-service-id: true
       globalcors:
+        add-to-simple-url-handler-mapping: true
         cors-configurations:
           '[/**]':
             allowedOrigins:
-              - "http://localhost:4200"
+              - http://localhost:4200
+              - http://localhost
+              - http://localhost:80
             allowedMethods:
               - GET
               - POST
@@ -22,46 +21,46 @@ spring:
               - PATCH
               - DELETE
               - OPTIONS
-            allowedHeaders: "*"
+            allowedHeaders:
+              - '*'
             allowCredentials: true
-      routes:
-        - id: report-service
-          uri: lb://report
-          predicates:
-            - Path=/api/reports/**
-        - id: collection-service
-          uri: lb://collection
-          predicates:
-            - Path=/api/collections/**
-        - id: recycling-service
-          uri: lb://recycling
-          predicates:
-            - Path=/api/recycling/**,/api/recycling-centers/**
-        - id: campaign-service
-          uri: lb://campaign
-          predicates:
-            - Path=/api/campaigns/**
-        - id: reward-service
-          uri: lb://reward
-          predicates:
-            - Path=/api/rewards/**
-        - id: impact-analytics-service
-          uri: lb://impact-analytics
-          predicates:
-            - Path=/api/impact/**,/hello_impact
-        - id: notification-service
-          uri: lb://notification
-          predicates:
-            - Path=/api/notifications/**
+      discovery:
+        locator:
+          enabled: false
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    urls:
+      - name: report
+        url: /v3/api-docs/report
+      - name: collection
+        url: /v3/api-docs/collection
+      - name: recycling
+        url: /v3/api-docs/recycling
+      - name: campaign
+        url: /v3/api-docs/campaign
+      - name: reward
+        url: /v3/api-docs/reward
+      - name: impact-analytics
+        url: /v3/api-docs/impact-analytics
+      - name: notification
+        url: /v3/api-docs/notification
 
 eureka:
   client:
+    enabled: true
     register-with-eureka: true
     fetch-registry: true
     service-url:
-      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka/}
+      defaultZone: ${EUREKA_SERVER_URL:${EUREKA_URI:http://localhost:8761/eureka/}}
   instance:
-    prefer-ip-address: true
+    prefer-ip-address: false
+    hostname: ${EUREKA_INSTANCE_HOST:localhost}
+    instance-id: ${spring.application.name}:${eureka.instance.hostname}:${server.port}
+    home-page-url-path: /swagger-ui.html
+    status-page-url-path: /actuator/info
+    health-check-url-path: /actuator/health
 
 management:
   endpoints:

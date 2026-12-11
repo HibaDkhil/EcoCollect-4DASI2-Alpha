@@ -33,7 +33,7 @@ Flow: create request -> create task (request becomes ACCEPTED) -> assign agent -
 ## Useful URLs (when running)
 - **Swagger UI:** http://localhost:8082/swagger-ui.html
 - **H2 Console:** http://localhost:8082/h2 (JDBC URL `jdbc:h2:mem:collection_db`, user `sa`, empty password)
-- **API via Gateway:** http://localhost:8080/api/collections/requests
+- **API via Gateway:** http://localhost:8030/api/collections/requests
 
 ## Run / test
 ```bash

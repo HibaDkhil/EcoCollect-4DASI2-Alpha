@@ -1,16 +1,17 @@
 import os
 import time
-from flask import Flask, Response, g, jsonify, request
+from flask import Flask, Response, g, jsonify, redirect, request
 from prometheus_client import CONTENT_TYPE_LATEST, Histogram, generate_latest
 from flasgger import Swagger
 from consumer import RabbitConsumer
 from eureka_client import EurekaClient
+from network_config import eureka_urls
 from models import Notification, db
 from routes import notifications_bp
 
 app = Flask(__name__)
 
-# Dedicated database per service: MySQL in Docker Compose, SQLite fallback locally.
+# Dedicated local SQLite database; NOTIFICATION_DB_URL can select a local MySQL server.
 app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv("NOTIFICATION_DB_URL", "sqlite:///notifications.db")
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
@@ -23,14 +24,6 @@ template = {
         "title": "EcoCollect Notification Service",
         "description": "Shared Python/Flask Notification microservice (SQL DB + RabbitMQ consumer + Eureka)",
         "version": "2.0.0",
-    },
-    "securityDefinitions": {
-        "bearerAuth": {
-            "type": "apiKey",
-            "name": "Authorization",
-            "in": "header",
-            "description": "JWT Authorization header using the Bearer scheme: Bearer <token>",
-        }
     },
 }
 Swagger(app, template=template)
@@ -63,9 +56,14 @@ def prometheus_metrics():
     return Response(generate_latest(), content_type=CONTENT_TYPE_LATEST)
 
 
+@app.get("/")
+def index():
+    return redirect("/apidocs/")
+
+
 @app.get("/health")
 def health():
-    """Health check endpoint used by Eureka and Docker"""
+    """Health check endpoint used by Eureka and local monitoring"""
     return jsonify(status="UP")
 
 
@@ -107,8 +105,11 @@ def seed_initial_data() -> None:
 
 def start_background_clients(port: int) -> None:
     if os.getenv("EUREKA_ENABLED", "true").lower() == "true":
-        eureka_url = os.getenv("EUREKA_URI", "http://localhost:8761/eureka")
-        EurekaClient(app_name="notification", port=port, eureka_url=eureka_url).start()
+        urls = eureka_urls()
+        EurekaClient(
+            app_name="notification", port=port,
+            eureka_url=urls[0], fallback_eureka_urls=urls[1:],
+        ).start()
     RabbitConsumer(app).start()
 
 

@@ -1,0 +1,24 @@
+[project]
+name = "fatma"
+version = "0.1.0"
+description = ""
+authors = [
+    {name = "RayenHB",email = "hbilirayen6@gmail.com"}
+]
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "flask (>=3.0.0)",
+    "flasgger (>=0.9.7.1)",
+    "requests (>=2.31.0)",
+    "prometheus-client (>=0.20.0)",
+    "flask-sqlalchemy (>=3.1.1)",
+    "pymysql (>=1.1.0)",
+    "cryptography (>=42.0.0)",
+    "pika (>=1.3.2)"
+]
+
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"

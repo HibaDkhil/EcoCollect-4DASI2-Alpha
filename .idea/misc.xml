@@ -5,6 +5,7 @@
     <option name="originalFiles">
       <list>
         <option value="$PROJECT_DIR$/Backend/microservices/pom.xml" />
+        <option value="$PROJECT_DIR$/Backend/ApiGateway/pom.xml" />
       </list>
     </option>
   </component>

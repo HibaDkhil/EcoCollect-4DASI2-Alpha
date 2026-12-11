@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Report } from './models/report.model';
 import { ReportApiService } from './services/reports.api.service';
-import { AuthService } from '../../core/auth/auth.service';
+import { LocalUserService } from '../../core/services/local-user.service';
 
 @Component({
   standalone: true,
@@ -76,7 +76,7 @@ import { AuthService } from '../../core/auth/auth.service';
 })
 export class ReportsComponent implements OnInit {
   private api = inject(ReportApiService);
-  private auth = inject(AuthService);
+  private localUser = inject(LocalUserService);
 
   reports = signal<Report[]>([]);
   errorMsg = signal('');
@@ -88,13 +88,13 @@ export class ReportsComponent implements OnInit {
   load(): void {
     this.api.getAll().subscribe({
       next: data => { this.reports.set(data); this.errorMsg.set(''); },
-      error: err => this.errorMsg.set(`HTTP ${err.status}: ${err.status === 401 ? 'Unauthorized — please sign in with Keycloak.' : (err.error?.message || err.message)}`)
+      error: err => this.errorMsg.set(`HTTP ${err.status}: ${err.error?.message || err.message}`)
     });
   }
 
   submit(): void {
     this.errorMsg.set(''); this.infoMsg.set('');
-    this.api.create({ ...this.form, reporterId: this.auth.isAuthenticated ? this.auth.username : 'citizen' }).subscribe({
+    this.api.create({ ...this.form, reporterId: this.localUser.userId }).subscribe({
       next: created => {
         this.infoMsg.set(`Report #${created.id} submitted!`);
         this.form = { title: '', description: '', category: 'OVERFLOWING_BIN', location: '' };

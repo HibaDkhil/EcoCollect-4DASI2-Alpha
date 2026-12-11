@@ -37,7 +37,7 @@
         </div>
         <div class="card">
           <h3>Core Stack</h3>
-          <p>Spring Boot 3.2, Spring Cloud Gateway, Netflix Eureka, OpenFeign, RabbitMQ, Keycloak 24, Angular 20, Python/Flask, Docker Compose.</p>
+          <p>Spring Boot 3.2, Spring Cloud Gateway, Netflix Eureka, OpenFeign, RabbitMQ, Angular 20, Python/Flask, local application processes, Docker for Prometheus and Grafana.</p>
         </div>
       </div>
     </div>
@@ -67,25 +67,25 @@
   <section class="slide">
     <div>
       <span class="tag">FINAL ARCHITECTURE</span>
-      <h2>Gateway, Discovery & Security</h2>
+      <h2>Gateway, Discovery & Public APIs</h2>
       <div class="grid2">
         <div class="card">
           <h3>Spring Cloud Infrastructure</h3>
           <ul>
             <li><strong>Eureka Server (:8761):</strong> All 7 services + Gateway register automatically.</li>
-            <li><strong>API Gateway (:8080):</strong> Single entry point with <code>lb://</code> discovery routing and aggregated Swagger UI (<code>/swagger-ui.html</code>).</li>
+            <li><strong>API Gateway (:8030):</strong> Single entry point with <code>lb://</code> discovery routing and aggregated Swagger UI (<code>/swagger-ui.html</code>).</li>
           </ul>
         </div>
         <div class="card">
-          <h3>Keycloak Security (:8180)</h3>
+          <h3>Public API Access</h3>
           <ul>
-            <li>Realm <code>ecocollect</code>, roles: <code>CITIZEN</code>, <code>AGENT</code>, <code>ADMIN</code>, <code>RECYCLER</code>, <code>ORGANIZER</code>.</li>
-            <li>JWT validated at Gateway: <strong>401</strong> without token, <strong>403</strong> on insufficient role.</li>
+            <li>Frontend pages and gateway APIs are accessible without signing in.</li>
+            <li>No bearer token or role checks are required; CORS permits the local frontend.</li>
           </ul>
         </div>
       </div>
     </div>
-    <div class="foot"><span>All Frontend traffic goes exclusively through :8080</span><span>Slide 3 / 6</span></div>
+    <div class="foot"><span>All Frontend traffic goes exclusively through :8030</span><span>Slide 3 / 6</span></div>
   </section>
 
   <section class="slide">
@@ -119,10 +119,10 @@
       <span class="tag">CHANGES FROM CHECKPOINT 1</span>
       <h2>Design Evolution & Justification</h2>
       <ul>
-        <li><strong>Removed Spring Cloud Config Server:</strong> Replaced by explicit Docker Compose environment variables (<code>EUREKA_URI</code>, <code>RABBITMQ_HOST</code>, DB URLs) for simpler, faster container startup.</li>
+        <li><strong>Removed Spring Cloud Config Server:</strong> Replaced by explicit local process environment variables (<code>EUREKA_URI</code>, <code>RABBITMQ_HOST</code>, DB URLs) for simpler, faster local startup.</li>
         <li><strong>Finalized Polyglot Notification Service:</strong> Implemented in Python/Flask + SQLAlchemy + MySQL + RabbitMQ consumer, proving polyglot Eureka registration &amp; Prometheus metrics.</li>
         <li><strong>Finalized Impact Analytics DB:</strong> Confirmed MongoDB 7 for high-volume event ingestion and CO2 analytics.</li>
-        <li><strong>Centralized JWT &amp; OpenAPI on Gateway:</strong> Gateway validates Keycloak tokens and aggregates all 7 Swagger specs under <code>http://localhost:8080/swagger-ui.html</code>.</li>
+        <li><strong>Public APIs &amp; OpenAPI on Gateway:</strong> Gateway load-balances API calls and aggregates all 7 Swagger specs under <code>http://localhost:8030/swagger-ui.html</code>.</li>
       </ul>
     </div>
     <div class="foot"><span>Check README.md for full changelog</span><span>Slide 5 / 6</span></div>
@@ -133,11 +133,11 @@
       <span class="tag">LIVE DEMONSTRATION PLAN</span>
       <h2>End-to-End Defence Scenario</h2>
       <ol>
-        <li>Open <code>http://localhost:4200</code> → sign in via Keycloak (<code>citizen</code> / <code>citizen123</code>).</li>
+        <li>Open <code>http://localhost:4200</code> and browse the local workspace.</li>
         <li>Submit Report &amp; Collection Request → click <strong>Nearby Centers</strong> (Collection → Recycling via Eureka).</li>
         <li>Join Campaign → Reward awards +30 pts (OpenFeign) → RabbitMQ pushes Notification to bell drawer.</li>
-        <li>Demonstrate <strong>401</strong> (no token) and <strong>403</strong> (Citizen trying Admin delete or Organizer create).</li>
-        <li>Stop <code>recycling</code> container → show <code>503</code> handling &amp; stop <code>reward</code> → show Campaign fallback.</li>
+        <li>Call APIs through Swagger without a token and verify routing to the services.</li>
+        <li>Stop the <code>recycling</code> process → show <code>503</code> handling &amp; stop <code>reward</code> → show Campaign fallback.</li>
       </ol>
     </div>
     <div class="foot"><span>Thank you — Questions?</span><span>Slide 6 / 6</span></div>

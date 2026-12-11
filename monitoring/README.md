@@ -2,6 +2,11 @@
 
 Services expose metrics at `/actuator/prometheus` -> Prometheus scrapes them -> Grafana shows the dashboard.
 
+Only Prometheus and Grafana use Docker. Eureka, the gateway, services, databases,
+Keycloak, RabbitMQ, and Angular run locally. Scrape targets use
+`host.docker.internal` to reach those local processes; gateway port is 8030 and
+Impact Analytics port is 8090.
+
 ## Run
 1. Start Eureka and your services as usual (they run on the host).
 2. `cd monitoring && docker compose up -d`

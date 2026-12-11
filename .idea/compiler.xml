@@ -9,6 +9,7 @@
         <module name="reward" />
         <module name="eureka" />
         <module name="report" />
+        <module name="api-gateway" />
         <module name="campaign" />
         <module name="recycling" />
         <module name="collection" />
@@ -21,6 +22,7 @@
   </component>
   <component name="JavacSettings">
     <option name="ADDITIONAL_OPTIONS_OVERRIDE">
+      <module name="api-gateway" options="-parameters" />
       <module name="campaign" options="-parameters" />
       <module name="collection" options="-parameters" />
       <module name="eureka" options="-parameters" />

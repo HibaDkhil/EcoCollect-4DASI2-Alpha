@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Campaign } from './models/campaign.model';
 import { CampaignApiService } from './services/campaigns.api.service';
-import { AuthService } from '../../core/auth/auth.service';
+import { LocalUserService } from '../../core/services/local-user.service';
 
 @Component({
   standalone: true,
@@ -65,7 +65,7 @@ import { AuthService } from '../../core/auth/auth.service';
 })
 export class CampaignsComponent implements OnInit {
   private api = inject(CampaignApiService);
-  private auth = inject(AuthService);
+  private localUser = inject(LocalUserService);
 
   campaigns = signal<Campaign[]>([]);
   errorMsg = signal('');
@@ -77,13 +77,13 @@ export class CampaignsComponent implements OnInit {
   load(): void {
     this.api.getAll().subscribe({
       next: data => this.campaigns.set(data),
-      error: err => this.errorMsg.set(`HTTP ${err.status}: ${err.status === 401 ? 'Unauthorized — sign in with Keycloak.' : err.message}`)
+      error: err => this.errorMsg.set(`HTTP ${err.status}: ${err.error?.message || err.message}`)
     });
   }
 
   create(): void {
     this.errorMsg.set(''); this.infoMsg.set('');
-    this.api.create({ ...this.form, organizerId: this.auth.username }).subscribe({
+    this.api.create({ ...this.form, organizerId: this.localUser.userId }).subscribe({
       next: c => { this.infoMsg.set(`Campaign #${c.id} created.`); this.form.title = ''; this.form.description = ''; this.load(); },
       error: err => this.errorMsg.set(`HTTP ${err.status}: ${err.status === 403 ? 'Forbidden — requires ORGANIZER or ADMIN role.' : (err.error?.message || err.message)}`)
     });
@@ -91,7 +91,7 @@ export class CampaignsComponent implements OnInit {
 
   join(id: number): void {
     this.errorMsg.set(''); this.infoMsg.set('');
-    const uid = this.auth.isAuthenticated ? this.auth.username : 'citizen';
+    const uid = this.localUser.userId;
     this.api.participate(id, uid).subscribe({
       next: res => this.infoMsg.set(`Joined '${res.campaignTitle}'! Points awarded: ${res.pointsAwarded}${res.rewardServiceFallback ? ' (Reward service fallback)' : ''}.`),
       error: err => this.errorMsg.set(`HTTP ${err.status}: ${err.error?.message || err.message}`)

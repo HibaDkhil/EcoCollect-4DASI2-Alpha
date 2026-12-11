@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CollectionRequestItem, CollectionTaskItem } from './models/collection.model';
 import { CollectionApiService } from './services/collections.api.service';
-import { AuthService } from '../../core/auth/auth.service';
+import { LocalUserService } from '../../core/services/local-user.service';
 
 @Component({
   standalone: true,
@@ -99,7 +99,7 @@ import { AuthService } from '../../core/auth/auth.service';
 })
 export class CollectionsComponent implements OnInit {
   private api = inject(CollectionApiService);
-  private auth = inject(AuthService);
+  private localUser = inject(LocalUserService);
 
   requests = signal<CollectionRequestItem[]>([]);
   tasks = signal<CollectionTaskItem[]>([]);
@@ -113,7 +113,7 @@ export class CollectionsComponent implements OnInit {
   load(): void {
     this.api.getRequests().subscribe({
       next: data => this.requests.set(data),
-      error: err => this.errorMsg.set(`HTTP ${err.status}: ${err.status === 401 ? 'Unauthorized — sign in with Keycloak.' : err.message}`)
+      error: err => this.errorMsg.set(`HTTP ${err.status}: ${err.error?.message || err.message}`)
     });
     this.api.getTasks().subscribe({
       next: data => this.tasks.set(data),
@@ -124,7 +124,7 @@ export class CollectionsComponent implements OnInit {
   createRequest(): void {
     this.errorMsg.set(''); this.infoMsg.set('');
     this.api.createRequest({
-      citizenId: this.auth.isAuthenticated ? this.auth.username : 'citizen',
+      citizenId: this.localUser.userId,
       description: this.reqForm.description,
       latitude: this.reqForm.latitude,
       longitude: this.reqForm.longitude

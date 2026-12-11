@@ -17,7 +17,7 @@ public class CollectionTask {
     @JoinColumn(name = "request_id", nullable = false)
     private CollectionRequest request;
 
-    /** External id of the agent (Keycloak user id). */
+    /** External identifier of the assigned agent. */
     @Column(length = 120)
     private String agentId;
 

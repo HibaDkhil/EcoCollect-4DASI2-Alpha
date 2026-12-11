@@ -10,4 +10,4 @@
   - JDBC URL: `jdbc:h2:mem:campaign_db`
   - User Name: `sa`
   - Password: *(leave empty)*
-- **API via Gateway:** http://localhost:8080/api/campaigns
+- **API via Gateway:** http://localhost:8030/api/campaigns

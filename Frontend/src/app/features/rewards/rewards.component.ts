@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RewardCatalogItem, RewardProfile, RewardTransaction } from './models/reward.model';
 import { RewardSummaryApiService } from './services/rewards.api.service';
-import { AuthService } from '../../core/auth/auth.service';
+import { LocalUserService } from '../../core/services/local-user.service';
 
 @Component({
   standalone: true,
@@ -70,7 +70,7 @@ import { AuthService } from '../../core/auth/auth.service';
 })
 export class RewardsComponent implements OnInit {
   private api = inject(RewardSummaryApiService);
-  private auth = inject(AuthService);
+  private localUser = inject(LocalUserService);
 
   leaderboard = signal<RewardProfile[]>([]);
   catalog = signal<RewardCatalogItem[]>([]);
@@ -83,7 +83,7 @@ export class RewardsComponent implements OnInit {
   load(): void {
     this.api.getLeaderboard().subscribe({
       next: d => this.leaderboard.set(d),
-      error: err => this.errorMsg.set(`HTTP ${err.status}: ${err.status === 401 ? 'Unauthorized — sign in with Keycloak.' : err.message}`)
+      error: err => this.errorMsg.set(`HTTP ${err.status}: ${err.error?.message || err.message}`)
     });
     this.api.getCatalog().subscribe({ next: d => this.catalog.set(d), error: () => {} });
     this.api.getTransactions().subscribe({ next: d => this.transactions.set(d), error: () => {} });
@@ -91,7 +91,7 @@ export class RewardsComponent implements OnInit {
 
   redeem(itemId: number): void {
     this.errorMsg.set(''); this.infoMsg.set('');
-    const uid = this.auth.isAuthenticated ? this.auth.username : 'citizen';
+    const uid = this.localUser.userId;
     this.api.redeem(uid, itemId).subscribe({
       next: p => { this.infoMsg.set(`Redeemed! Remaining points: ${p.totalPoints}`); this.load(); },
       error: err => this.errorMsg.set(`HTTP ${err.status}: ${err.error?.detail || err.message}`)

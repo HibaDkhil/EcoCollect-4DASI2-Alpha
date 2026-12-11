@@ -1,6 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { AuthService } from '../../core/auth/auth.service';
+import { LocalUserService } from '../../core/services/local-user.service';
 
 @Component({
   standalone: true,
@@ -9,11 +9,10 @@ import { AuthService } from '../../core/auth/auth.service';
     <section class="page-wrap">
       <div class="eyebrow">ADMINISTRATION</div>
       <h1 class="page-title">Platform Administration</h1>
-      <p class="page-subtitle">Signed in as <b>{{ auth.username }}</b> ({{ auth.roles.join(', ') }}).</p>
+      <p class="page-subtitle">Local workspace user: <b>{{ localUser.userId }}</b>.</p>
       <div class="grid" style="margin-top:20px">
         <a class="panel link-card" href="http://localhost:8761" target="_blank"><b>Eureka Discovery Dashboard</b><span>http://localhost:8761</span></a>
-        <a class="panel link-card" href="http://localhost:8080/swagger-ui.html" target="_blank"><b>API Gateway Swagger UI</b><span>http://localhost:8080/swagger-ui.html</span></a>
-        <a class="panel link-card" href="http://localhost:8180" target="_blank"><b>Keycloak Admin Console</b><span>http://localhost:8180</span></a>
+        <a class="panel link-card" href="http://localhost:8030/swagger-ui.html" target="_blank"><b>API Gateway Swagger UI</b><span>http://localhost:8030/swagger-ui.html</span></a>
         <a class="panel link-card" href="http://localhost:15672" target="_blank"><b>RabbitMQ Management</b><span>http://localhost:15672</span></a>
       </div>
     </section>
@@ -25,5 +24,5 @@ import { AuthService } from '../../core/auth/auth.service';
   `]
 })
 export class AdminComponent {
-  auth = inject(AuthService);
+  localUser = inject(LocalUserService);
 }

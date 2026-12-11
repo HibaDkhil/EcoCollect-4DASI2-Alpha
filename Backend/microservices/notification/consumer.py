@@ -3,6 +3,7 @@ import os
 import threading
 import pika
 from models import Notification, NotificationPreference, db
+from network_config import rabbitmq_enabled, rabbitmq_host
 
 EXCHANGE_NAME = "ecocollect.events"
 QUEUE_NAME = "ecocollect.notifications"
@@ -17,7 +18,8 @@ class RabbitConsumer:
         self._thread: threading.Thread | None = None
 
     def start(self) -> None:
-        if os.getenv("RABBITMQ_ENABLED", "true").lower() != "true":
+        if not rabbitmq_enabled():
+            print("[RabbitMQ] Consumer disabled. Set RABBITMQ_ENABLED=true and configure the broker to enable events.")
             return
         if self._thread and self._thread.is_alive():
             return
@@ -25,7 +27,7 @@ class RabbitConsumer:
         self._thread.start()
 
     def _run_loop(self) -> None:
-        host = os.getenv("RABBITMQ_HOST", "localhost")
+        host = rabbitmq_host()
         port = int(os.getenv("RABBITMQ_PORT", "5672"))
         user = os.getenv("RABBITMQ_USER", "guest")
         password = os.getenv("RABBITMQ_PASSWORD", "guest")

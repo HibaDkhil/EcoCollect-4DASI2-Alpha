@@ -79,7 +79,7 @@ export class ImpactComponent implements OnInit {
   load(): void {
     this.api.getEvents().subscribe({
       next: p => this.events.set(p.content),
-      error: err => this.errorMsg.set(`HTTP ${err.status}: ${err.status === 401 ? 'Unauthorized — sign in with Keycloak.' : err.message}`)
+      error: err => this.errorMsg.set(`HTTP ${err.status}: ${err.error?.message || err.message}`)
     });
     this.api.getCarbonSavings().subscribe({ next: p => this.savings.set(p.content), error: () => {} });
   }

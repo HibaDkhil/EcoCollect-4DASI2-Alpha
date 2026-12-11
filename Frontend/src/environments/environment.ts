@@ -1,5 +1,4 @@
 export const environment = {
   production: false,
-  apiBaseUrl: 'http://localhost:8080/api',
-  keycloak: { url: 'http://localhost:8180', realm: 'ecocollect', clientId: 'ecocollect-frontend' }
+  apiBaseUrl: 'http://localhost:8030/api',
 };

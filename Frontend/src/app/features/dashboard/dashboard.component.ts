@@ -6,7 +6,6 @@ import { CollectionApiService } from '../collections/services/collections.api.se
 import { RecyclingCenterApiService } from '../recycling/services/recycling.api.service';
 import { CampaignApiService } from '../campaigns/services/campaigns.api.service';
 import { ImpactSummaryApiService } from '../impact/services/impact.api.service';
-import { AuthService } from '../../core/auth/auth.service';
 
 @Component({
   standalone: true,
@@ -15,20 +14,15 @@ import { AuthService } from '../../core/auth/auth.service';
     <section class="page-wrap">
       <div class="eyebrow">COMMUNITY OVERVIEW</div>
       <h1 class="page-title">A cleaner city starts here.</h1>
-      <p class="page-subtitle">Live indicators loaded through the Spring Cloud API Gateway with Keycloak JWT authentication.</p>
+      <p class="page-subtitle">Live indicators loaded through the Spring Cloud API Gateway.</p>
 
-      @if (!auth.isAuthenticated) {
-        <div class="alert">
-          You are browsing as guest. <button class="primary-btn" (click)="auth.login()">Sign in with Keycloak</button> to load protected API data.
-        </div>
-      }
 
       <div class="stats">
         <article class="panel"><small>Environmental reports</small><strong>{{ reportCount() }}</strong><em>Report Service (:8081)</em></article>
         <article class="panel"><small>Collection requests</small><strong>{{ collectionCount() }}</strong><em>Collection Service (:8082)</em></article>
         <article class="panel"><small>Recycling centers</small><strong>{{ centerCount() }}</strong><em>Recycling Service (:8083)</em></article>
         <article class="panel"><small>Active campaigns</small><strong>{{ campaignCount() }}</strong><em>Campaign Service (:8084)</em></article>
-        <article class="panel"><small>Impact events</small><strong>{{ impactCount() }}</strong><em>Impact Analytics (:8086)</em></article>
+        <article class="panel"><small>Impact events</small><strong>{{ impactCount() }}</strong><em>Impact Analytics (:8090)</em></article>
       </div>
 
       <article class="panel">
@@ -60,7 +54,6 @@ import { AuthService } from '../../core/auth/auth.service';
   `]
 })
 export class DashboardComponent implements OnInit {
-  auth = inject(AuthService);
   private reportsApi = inject(ReportApiService);
   private collectionsApi = inject(CollectionApiService);
   private recyclingApi = inject(RecyclingCenterApiService);

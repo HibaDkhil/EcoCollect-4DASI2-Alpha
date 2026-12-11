@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { AuthService } from '../../core/auth/auth.service';
+import { LocalUserService } from '../../core/services/local-user.service';
 import { NotificationItem, NotificationsApiService } from '../../core/services/notifications.api.service';
 
 @Component({
@@ -21,27 +21,18 @@ import { NotificationItem, NotificationsApiService } from '../../core/services/n
           <a routerLink="/campaigns" routerLinkActive="active">◎ &nbsp; Campaigns</a>
           <a routerLink="/rewards" routerLinkActive="active">✧ &nbsp; Eco rewards</a>
           <a routerLink="/impact" routerLinkActive="active">↗ &nbsp; Environmental impact</a>
-          @if (auth.hasAnyRole(['ADMIN'])) {
             <a routerLink="/admin" routerLinkActive="active">⚙ &nbsp; Admin</a>
-          }
+
         </nav>
-        @if (auth.isAuthenticated) {
-          <button (click)="logout()">Sign out ({{ auth.username }})</button>
-        } @else {
-          <button (click)="login()">Sign in with Keycloak</button>
-        }
       </aside>
       <main>
         <header>
-          <span>EcoCollect / API Gateway (<code>:8080</code>)</span>
+          <span>EcoCollect / API Gateway (<code>:8030</code>)</span>
           <div class="header-right">
             <button class="notif-btn" (click)="toggleNotifs()">
               🔔 Notifications ({{ unreadCount() }})
             </button>
-            <b>{{ auth.username }}</b>
-            @for (role of displayRoles(); track role) {
-              <span class="role-badge">{{ role }}</span>
-            }
+            <b>Local user: {{ localUser.userId }}</b>
           </div>
         </header>
         @if (showNotifs()) {
@@ -97,21 +88,16 @@ import { NotificationItem, NotificationsApiService } from '../../core/services/n
   `]
 })
 export class MainLayoutComponent implements OnInit {
-  auth = inject(AuthService);
+  localUser = inject(LocalUserService);
   private notifApi = inject(NotificationsApiService);
 
   showNotifs = signal(false);
   notifications = signal<NotificationItem[]>([]);
 
   ngOnInit(): void {
-    if (this.auth.isAuthenticated) {
-      this.loadNotifs();
-    }
+    this.loadNotifs();
   }
 
-  displayRoles(): string[] {
-    return this.auth.roles.filter(r => ['CITIZEN', 'AGENT', 'ADMIN', 'RECYCLER', 'ORGANIZER'].includes(r));
-  }
 
   unreadCount(): number {
     return this.notifications().filter(n => n.status === 'UNREAD').length;
@@ -119,13 +105,13 @@ export class MainLayoutComponent implements OnInit {
 
   toggleNotifs(): void {
     this.showNotifs.update(v => !v);
-    if (this.showNotifs() && this.auth.isAuthenticated) {
+    if (this.showNotifs()) {
       this.loadNotifs();
     }
   }
 
   loadNotifs(): void {
-    const uid = this.auth.isAuthenticated ? this.auth.username : 'citizen';
+    const uid = this.localUser.userId;
     this.notifApi.getForUser(uid).subscribe({
       next: items => this.notifications.set(items),
       error: () => {}
@@ -138,6 +124,4 @@ export class MainLayoutComponent implements OnInit {
     });
   }
 
-  login(): void { void this.auth.login(); }
-  logout(): void { void this.auth.logout(); }
 }
