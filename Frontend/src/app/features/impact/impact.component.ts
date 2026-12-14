@@ -1,70 +1,21 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { CarbonSaving, ImpactEvent } from './models/impact.model';
-import { ImpactSummaryApiService } from './services/impact.api.service';
-
+import { Component } from '@angular/core';
 @Component({
   standalone: true,
-  imports: [CommonModule, FormsModule],
-  template: `
-    <section class="page-wrap">
-      <div class="eyebrow">IMPACT ANALYTICS SERVICE (MongoDB)</div>
-      <h1 class="page-title">Environmental Impact & CO2 Savings</h1>
-      <p class="page-subtitle">Monitor ingested impact events and calculate documented CO2 savings.</p>
-
-      @if (errorMsg()) { <div class="err">{{ errorMsg() }}</div> }
-      @if (infoMsg()) { <div class="ok">{{ infoMsg() }}</div> }
-
-      <article class="panel" style="margin-top:20px">
-        <h3>Calculate CO2 Saving (Agent / Admin)</h3>
-        <form (ngSubmit)="calculate()" class="grid-form">
-          <input [(ngModel)]="form.material" name="material" placeholder="Material (e.g. PLASTIC)" required />
-          <input [(ngModel)]="form.recycledWeight" name="recycledWeight" type="number" step="0.5" min="0.1" placeholder="Weight (kg)" required />
-          <input [(ngModel)]="form.emissionFactor" name="emissionFactor" type="number" step="0.1" min="0.1" placeholder="Factor (e.g. 1.8)" required />
-          <input [(ngModel)]="form.emissionFactorSource" name="emissionFactorSource" placeholder="Source citation" required />
-          <button type="submit" class="primary-btn">Calculate</button>
-        </form>
-      </article>
-
-      <div class="grid2">
-        <article class="panel">
-          <h3>Impact Events ({{ events().length }})</h3>
-          <table>
-            <thead><tr><th>Type</th><th>Source</th><th>Processed</th></tr></thead>
-            <tbody>
-              @for (e of events(); track e.id) {
-                <tr><td><b>{{ e.eventType }}</b></td><td>{{ e.sourceService }}</td><td><span class="pill">{{ e.processed ? 'YES' : 'NO' }}</span></td></tr>
-              }
-            </tbody>
-          </table>
-        </article>
-
-        <article class="panel">
-          <h3>CO2 Savings ({{ savings().length }})</h3>
-          <table>
-            <thead><tr><th>Material</th><th>Weight</th><th>CO2 Saved</th></tr></thead>
-            <tbody>
-              @for (s of savings(); track s.id) {
-                <tr><td>{{ s.material }}</td><td>{{ s.recycledWeight }} kg</td><td><b>{{ s.co2Saved }} kg</b></td></tr>
-              }
-            </tbody>
-          </table>
-        </article>
-      </div>
-    </section>
-  `,
-  styles: [`
-    .grid-form{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:12px}
-    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}
-    input{padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit}
-    table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
-    th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}
-    .err{margin-top:14px;padding:12px;border-radius:10px;background:#fdeaea;color:#9b1c1c;font-size:13px}
-    .ok{margin-top:14px;padding:12px;border-radius:10px;background:var(--green-100);color:var(--green-900);font-size:13px}
-    @media(max-width:900px){.grid-form,.grid2{grid-template-columns:1fr}}
-  `]
+  template: `<section class="page-wrap">
+    <div class="eyebrow">ECOCOLLECT FEATURE</div>
+    <h1 class="page-title">Environmental impact</h1>
+    <p class="page-subtitle">Explore waste collected, waste recycled and estimated CO2 savings.</p>
+    <article class="panel" style="margin-top:24px">
+      <span class="pill">Design-stage feature</span>
+      <h2>Impact Analytics Service</h2>
+      <p>This area is reserved for the Impact Analytics Service. Its data will be loaded from the backend through the API Gateway.</p>
+      <p><b>API Gateway:</b> <code>http://localhost:8080/api</code></p>
+      <p class="muted">Replace this placeholder with API-backed lists, forms and detail views after the team finalizes the REST contracts.</p>
+    </article>
+  </section>`,
+  styles: [`.panel h2{font:700 19px Manrope,sans-serif;margin:18px 0 10px}.panel p{font-size:13px;color:var(--muted);line-height:1.7}.panel code{font-size:11px}`]
 })
+<<<<<<< HEAD
 export class ImpactComponent implements OnInit {
   private api = inject(ImpactSummaryApiService);
 
@@ -92,3 +43,6 @@ export class ImpactComponent implements OnInit {
     });
   }
 }
+=======
+export class ImpactComponent {}
+>>>>>>> parent of a8b15cc (Complete Checkpoint 2 microservices)

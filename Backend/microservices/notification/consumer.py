@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import json
 import os
 import threading
@@ -81,3 +82,6 @@ class RabbitConsumer:
             )
             db.session.add(notif)
             db.session.commit()
+=======
+# RabbitMQ consumer for business events (to be implemented)
+>>>>>>> parent of a8b15cc (Complete Checkpoint 2 microservices)

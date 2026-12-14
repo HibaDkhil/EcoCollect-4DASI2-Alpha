@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -5,88 +6,26 @@ import { RecyclingCenter, RecyclingRecord } from './models/recycling.model';
 import { RecyclingCenterApiService } from './services/recycling.api.service';
 import { LocalUserService } from '../../core/services/local-user.service';
 
+=======
+import { Component } from '@angular/core';
+>>>>>>> parent of a8b15cc (Complete Checkpoint 2 microservices)
 @Component({
   standalone: true,
-  imports: [CommonModule, FormsModule],
-  template: `
-    <section class="page-wrap">
-      <div class="eyebrow">RECYCLING SERVICE (MySQL)</div>
-      <h1 class="page-title">Recycling Centers & Drop-Offs</h1>
-      <p class="page-subtitle">Explore centers and record recycling drop-offs (awards eco-points via Reward & logs impact events via Impact Analytics).</p>
-
-      @if (errorMsg()) { <div class="err">{{ errorMsg() }}</div> }
-      @if (infoMsg()) { <div class="ok">{{ infoMsg() }}</div> }
-
-      <article class="panel" style="margin-top:20px">
-        <h3>Record a Recycling Drop-Off (Recycler / Admin)</h3>
-        <form (ngSubmit)="recordDropOff()" class="grid-form">
-          <select [(ngModel)]="recordForm.centerId" name="centerId" required>
-            @for (c of centers(); track c.id) {
-              <option [value]="c.id">{{ c.name }} ({{ c.city }})</option>
-            }
-          </select>
-          <select [(ngModel)]="recordForm.materialType" name="materialType">
-            <option value="PLASTIC">PLASTIC</option>
-            <option value="PAPER">PAPER</option>
-            <option value="GLASS">GLASS</option>
-            <option value="METAL">METAL</option>
-            <option value="ELECTRONICS">ELECTRONICS</option>
-            <option value="ORGANIC">ORGANIC</option>
-          </select>
-          <input [(ngModel)]="recordForm.weightKg" name="weightKg" type="number" step="0.5" min="0.5" placeholder="Weight (kg)" required />
-          <button type="submit" class="primary-btn">Log Drop-Off</button>
-        </form>
-      </article>
-
-      <article class="panel" style="margin-top:20px">
-        <h3>Recycling Centers ({{ centers().length }})</h3>
-        <table>
-          <thead><tr><th>ID</th><th>Name</th><th>City</th><th>Materials</th><th>Capacity</th></tr></thead>
-          <tbody>
-            @for (c of centers(); track c.id) {
-              <tr>
-                <td>#{{ c.id }}</td>
-                <td><b>{{ c.name }}</b><br><small>{{ c.address }}</small></td>
-                <td>{{ c.city }}</td>
-                <td>
-                  @for (m of c.acceptedMaterials; track m) { <span class="pill" style="margin-right:4px">{{ m }}</span> }
-                </td>
-                <td>{{ c.capacityKg }} kg</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </article>
-
-      <article class="panel" style="margin-top:20px">
-        <h3>Recent Drop-Off Records ({{ records().length }})</h3>
-        <table>
-          <thead><tr><th>ID</th><th>Citizen</th><th>Center</th><th>Material</th><th>Weight</th><th>Points</th></tr></thead>
-          <tbody>
-            @for (rec of records(); track rec.id) {
-              <tr>
-                <td>#{{ rec.id }}</td>
-                <td>{{ rec.citizenId }}</td>
-                <td>{{ rec.centerName }}</td>
-                <td><span class="pill">{{ rec.materialType }}</span></td>
-                <td>{{ rec.weightKg }} kg</td>
-                <td>+{{ rec.pointsEarned }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </article>
-    </section>
-  `,
-  styles: [`
-    .grid-form{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
-    input,select{padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit}
-    table{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px}
-    th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}
-    .err{margin-top:14px;padding:12px;border-radius:10px;background:#fdeaea;color:#9b1c1c;font-size:13px}
-    .ok{margin-top:14px;padding:12px;border-radius:10px;background:var(--green-100);color:var(--green-900);font-size:13px}
-  `]
+  template: `<section class="page-wrap">
+    <div class="eyebrow">ECOCOLLECT FEATURE</div>
+    <h1 class="page-title">Recycling centers</h1>
+    <p class="page-subtitle">Browse recycling centers, accepted materials and recycling records.</p>
+    <article class="panel" style="margin-top:24px">
+      <span class="pill">Design-stage feature</span>
+      <h2>Recycling Center Service</h2>
+      <p>This area is reserved for the Recycling Center Service. Its data will be loaded from the backend through the API Gateway.</p>
+      <p><b>API Gateway:</b> <code>http://localhost:8080/api</code></p>
+      <p class="muted">Replace this placeholder with API-backed lists, forms and detail views after the team finalizes the REST contracts.</p>
+    </article>
+  </section>`,
+  styles: [`.panel h2{font:700 19px Manrope,sans-serif;margin:18px 0 10px}.panel p{font-size:13px;color:var(--muted);line-height:1.7}.panel code{font-size:11px}`]
 })
+<<<<<<< HEAD
 export class RecyclingComponent implements OnInit {
   private api = inject(RecyclingCenterApiService);
   private localUser = inject(LocalUserService);
@@ -123,3 +62,6 @@ export class RecyclingComponent implements OnInit {
     });
   }
 }
+=======
+export class RecyclingComponent {}
+>>>>>>> parent of a8b15cc (Complete Checkpoint 2 microservices)
